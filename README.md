@@ -148,3 +148,5 @@ Release 附件 `signing-certificate.txt` 提供证书 SHA-256 指纹供核对。
 
 正式发布仅在原仓库的 master 分支执行。无 Secrets 的 PR/本地测试可使用
 `flutter build apk --debug`，不会要求正式密钥。请勿将正式密钥提交到仓库。
+
+<!-- XiGua Git workflow practice -->
