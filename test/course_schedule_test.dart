@@ -83,6 +83,32 @@ void main() {
     expect(upcoming.map((course) => course.room), ['B202', 'C303']);
   });
 
+  test('跨越夏令时切换后仍按日历日期匹配第二周', () {
+    final schedule = WakeUpSchedule.parse(
+      _shareData.replaceFirst('2026-8-31', '2026-3-2'),
+    );
+    final monday = DateTime(2026, 3, 9, 8);
+    expect(schedule.currentCoursesAt(monday).single.name, '网络爬虫');
+    final upcoming = schedule.upcomingCoursesAt(DateTime(2026, 3, 8));
+    expect(upcoming.first.startAt, monday);
+  });
+
+  test('跨午夜课程按开始日判断星期、单双周和学期范围', () {
+    final schedule = WakeUpSchedule.parse('''
+{"maxWeek":1,"startDate":"2026-8-31"}
+[{"courseName":"晚课","id":1,"tableId":2}]
+[{"day":7,"endTime":"00:30","endWeek":1,"id":1,"ownTime":true,"startNode":1,"startTime":"23:00","startWeek":1,"tableId":2,"type":1}]
+''');
+
+    final sunday = DateTime(2026, 9, 6, 0, 15);
+    final course = schedule.upcomingCoursesAt(sunday).single;
+    expect(course.endAt, DateTime(2026, 9, 7, 0, 30));
+    expect(schedule.currentCoursesAt(sunday), isEmpty);
+    expect(schedule.currentCoursesAt(course.startAt).single.name, '晚课');
+    expect(schedule.currentCoursesAt(course.endAt).single.name, '晚课');
+    expect(schedule.currentCoursesAt(DateTime(2026, 9, 7, 0, 31)), isEmpty);
+  });
+
   test('拒绝空的分享数据', () {
     expect(() => WakeUpSchedule.parse(''), throwsFormatException);
   });
