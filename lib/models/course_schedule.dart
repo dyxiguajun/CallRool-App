@@ -122,31 +122,22 @@ class WakeUpSchedule {
     );
   }
 
+  // Count calendar days independently of 23- or 25-hour local days.
+  DateTime _calendarDay(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
+
   List<CurrentCourse> currentCoursesAt(DateTime dateTime) {
-    final date = DateTime(dateTime.year, dateTime.month, dateTime.day);
-    final semesterStart = DateTime(
-      startDate.year,
-      startDate.month,
-      startDate.day,
-    );
-    final daysSinceStart = date.difference(semesterStart).inDays;
-    if (daysSinceStart < 0) return const [];
-    final week = daysSinceStart ~/ 7 + 1;
-    if (maxWeek > 0 && week > maxWeek) return const [];
+    final date = _calendarDay(dateTime);
+    final yesterday = date.subtract(const Duration(days: 1));
+    final semesterStart = _calendarDay(startDate);
     final minute = dateTime.hour * 60 + dateTime.minute;
     final matches = <CurrentCourse>[];
 
     for (final arrangement in _arrangements) {
-      if (arrangement.day != dateTime.weekday ||
-          week < arrangement.startWeek ||
-          week > arrangement.endWeek ||
-          !_matchesWeekType(arrangement.type, week)) {
+      if (arrangement.day != date.weekday &&
+          arrangement.day != yesterday.weekday) {
         continue;
       }
-
-      final course = _courses[_key(arrangement.tableId, arrangement.id)];
-      if (course == null) continue;
-
       final startTime = arrangement.ownTime
           ? arrangement.startTime
           : _timeSlots[_key(arrangement.tableId, arrangement.startNode)]
@@ -164,6 +155,22 @@ class WakeUpSchedule {
           : minute >= startMinute || minute <= endMinute;
       if (!isInside) continue;
 
+      // After midnight, the course still belongs to its start day and week.
+      final startDay = minute < startMinute ? yesterday : date;
+      if (arrangement.day != startDay.weekday ||
+          startDay.isBefore(semesterStart)) {
+        continue;
+      }
+      final week = startDay.difference(semesterStart).inDays ~/ 7 + 1;
+      if ((maxWeek > 0 && week > maxWeek) ||
+          week < arrangement.startWeek ||
+          week > arrangement.endWeek ||
+          !_matchesWeekType(arrangement.type, week)) {
+        continue;
+      }
+      final course = _courses[_key(arrangement.tableId, arrangement.id)];
+      if (course == null) continue;
+
       matches.add(
         CurrentCourse(
           name: course.name,
@@ -179,15 +186,11 @@ class WakeUpSchedule {
 
   List<ScheduledCourse> upcomingCoursesAt(DateTime dateTime, {int limit = 2}) {
     if (limit <= 0) return const [];
-    final semesterStart = DateTime(
-      startDate.year,
-      startDate.month,
-      startDate.day,
-    );
+    final semesterStart = _calendarDay(startDate);
     final lastDay = maxWeek > 0
         ? semesterStart.add(Duration(days: maxWeek * 7 - 1))
-        : DateTime(dateTime.year + 1, dateTime.month, dateTime.day);
-    var date = DateTime(dateTime.year, dateTime.month, dateTime.day);
+        : DateTime.utc(dateTime.year + 1, dateTime.month, dateTime.day);
+    var date = _calendarDay(dateTime);
     if (date.isBefore(semesterStart)) date = semesterStart;
 
     final upcoming = <ScheduledCourse>[];
@@ -213,16 +216,13 @@ class WakeUpSchedule {
           times.$1 % 60,
         );
         if (!startAt.isAfter(dateTime)) continue;
-        var endAt = DateTime(
+        final endAt = DateTime(
           date.year,
           date.month,
-          date.day,
+          date.day + (times.$2 < times.$1 ? 1 : 0),
           times.$2 ~/ 60,
           times.$2 % 60,
         );
-        if (endAt.isBefore(startAt)) {
-          endAt = endAt.add(const Duration(days: 1));
-        }
         upcoming.add(
           ScheduledCourse(
             name: course.name,
