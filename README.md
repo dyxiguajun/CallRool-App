@@ -4,19 +4,19 @@
 
 ## 功能
 
-- 名单管理：添加、删除、批量选择、拖拽调整顺序。
-- 快速点名：一键标记“正常”或选择“缺勤、公假、事假、病假”。
+- 名单管理：添加、删除、批量选择，按姓名拼音或扩展字段排序。切回“默认顺序”升序并退出多选后，可长按拖拽调整顺序。
+- 快速点名：一键标记“正常”或选择“旷课、迟到、早退、公假、事假、病假”。
 - 批量操作：全选、反选，并为已选人员批量设置考勤状态。
-- 搜索与筛选：支持按姓名、拼音全拼和拼音首字母搜索；可筛选全部、未点名、正常和缺勤人员。
+- 搜索与筛选：支持按姓名、拼音全拼和拼音首字母搜索；筛选栏显示全部、未点名、正常、异常和请假人数。
 - 扩展字段：可为名单成员自定义字段（默认提供“宿舍”“学号”），字段名可增删，搜索也能命中字段值。
-- 数据统计：实时显示未点名、正常、缺勤和请假人数。
+- 随机点人：在“工具箱 > 随机点人”中从标记为“正常”的人员里抽签，支持批量抽取和不重复抽取。
 - 名单导入/导出：支持按“一行一个名字”的格式导入或导出 `.txt` 文件，可追加或替换现有名单，并自动忽略空行和重复姓名。
 - 考勤记录：可随时保存一份当前考勤快照，之后在“工具箱 > 考勤记录”里回看、复制或删除。
 - 记录筛选：考勤记录支持按课程（多选）、日期范围（今天 / 近 7 天 / 近 30 天 / 自定义）和关键词组合筛选。
 - 编辑名单：可在设置页逐人修改姓名与扩展字段，并自由增删字段。
-- 考勤汇总：可复制当前考勤汇总到剪贴板，也可以将本次考勤全部重置为“未点名”。
-- 课程关联：可同步 WakeUp 分享课程表，复制考勤汇总时自动附带当前课程、教师、教室和时间。
-- 便捷收尾：支持将所有尚未点名的人员一次性标记为缺勤。
+- 考勤汇总：从考勤页右下角菜单选择“复制考勤情况”，可在“设置 > 自定义复制格式”中编辑汇总模板。
+- 课程关联：同步 WakeUp 分享课程表后，默认汇总会附带当前课程、教师、教室和时间。
+- 便捷收尾：选择“未点名标记旷课”只处理尚未点名的人员；“重置考勤”则将所有人恢复为“未点名”。
 - 备份与还原：可将名单、考勤状态、扩展字段、考勤记录和课程信息导出为 JSON，换机后一键恢复。
 - 响应式界面：适配窄屏和宽屏窗口，适合 Android 与 Windows 使用。
 
@@ -28,16 +28,17 @@
 刘一 陈二 张三 李四 王五 赵六 孙七 周八 吴九 郑十
 ```
 
-名单及每个人当前的考勤状态使用 `shared_preferences` 保存在本机，不依赖服务器或账号登录。应用卸载、清除应用数据或手动删除本地存储后，数据可能会丢失；导出 TXT 或使用“设置 > 备份与还原”导出 JSON 可完整备份。
+名单和考勤状态通过 `shared_preferences` 保存在本机，日常点名不需要联网或登录。**导出 TXT 只保留姓名。** 换机、卸载或清除应用数据前，请在“设置 > 备份与还原”导出 JSON，以保留名单、考勤状态、扩展字段、历史记录、复制模板和课表。还原会覆盖对应的本地数据，备份中不含 WakeUp 的 `authToken`。
 
 ## WakeUp 课程表同步
 
-在右上角“名单操作”菜单中选择“同步 WakeUp 课程表”，填写 `authToken` 和 `shareCode`：
+1. 打开“设置 > 同步 WakeUp 课程表”。若页面提示需要 `authToken`，点右上角的设置按钮填写并保存。
+2. 输入 `shareCode` 或直接粘贴完整的 WakeUp 分享口令，点“预览课程”。
+3. 核对课程后点“同步此课程表”。仅预览或分享码失效时，不会覆盖原来的课表。
 
-- `authToken` 会保存在本机，下次同步时自动填入。
-- `shareCode` 每次同步时手动填写，不会保存。
-- 分享码过期或课程表为空时会显示错误，并保留上一次成功同步的课程表。
-- 成功同步后，复制考勤情况时会根据开学日期、当前周次、星期和节次附带当前课程信息。
+本仓库的[默认实现](lib/services/quick_import/api_quick_import_backend.dart)会在预览时把 `authToken` 和分享码发送到 `wakeup.api.pmnet.work` 获取课表。请先确认信任该服务。应用会在本机保存 `authToken`，不保存分享码。
+
+本分支按日历日期计算教学周，切换夏令时不会改变周次。跨午夜的课按**开课日**判断星期、单双周和学期范围。例如周日 23:00 至周一 00:30 的课，周一 00:15 点名时仍算周日的课。见[课程匹配测试](test/course_schedule_test.dart)。
 
 ## 环境要求
 
@@ -53,9 +54,11 @@ flutter doctor
 
 ## 快速开始
 
+本仓库从 [Pimeng/CallRool-App](https://github.com/Pimeng/CallRool-App) 派生，以下命令使用本仓库的 `master` 分支。
+
 ```bash
-git clone <仓库地址>
-cd callrool_app
+git clone https://github.com/dyxiguajun/CallRool-App.git
+cd CallRool-App
 flutter pub get
 flutter run
 ```
@@ -76,7 +79,10 @@ flutter analyze
 # 运行测试
 flutter test
 
-# 构建 Android APK
+# 本地调试 APK（不需要正式签名）
+flutter build apk --debug
+
+# 正式 APK（需先配置下方的 Android 签名）
 flutter build apk --release
 
 # 构建 Windows 应用
@@ -85,7 +91,7 @@ flutter build windows --release
 
 ## 导入名单格式
 
-TXT 文件使用 UTF-8 文本编码，每行一个姓名。例如：
+在“设置 > 导入名单”中粘贴文本或选择 UTF-8 编码的 TXT 文件，每行一个姓名。例如：
 
 ```text
 张三
@@ -98,7 +104,7 @@ TXT 文件使用 UTF-8 文本编码，每行一个姓名。例如：
 - **追加**：保留现有名单，并加入新姓名；与现有名单重复的姓名会被跳过。
 - **替换现有**：清空当前名单后导入文件内容。
 
-## 项目结构
+## 项目结构（主要文件）
 
 ```text
 lib/
@@ -107,10 +113,12 @@ lib/
 │   ├── attendance.dart                # 考勤状态、颜色、图标和筛选枚举
 │   ├── attendance_record.dart         # 考勤历史记录及单次快照模型
 │   ├── attendance_record_filter.dart  # 考勤记录的课程 / 日期 / 关键词筛选条件
+│   ├── course_schedule.dart           # 课表解析、当前和后续课程匹配
 │   └── person.dart                    # 人员模型（含扩展字段）及本地存储序列化
 ├── services/
 │   ├── attendance_history_store.dart  # 考勤历史的本地读写
 │   ├── backup_service.dart            # 备份导出与还原
+│   ├── quick_import/                  # WakeUp 分享口令处理与课表获取
 │   └── storage_keys.dart              # 本地存储键与备份白名单
 └── widgets/
     ├── attendance_history_page.dart   # 考勤记录列表与详情页
@@ -120,6 +128,7 @@ lib/
 test/
 ├── attendance_record_filter_test.dart # 考勤记录筛选条件测试
 ├── backup_history_test.dart           # 扩展字段、考勤记录与备份还原测试
+├── course_schedule_test.dart          # 课程匹配、跨午夜和夏令时边界测试
 └── widget_test.dart                   # 界面交互测试
 ```
 
@@ -141,10 +150,10 @@ test/
 也可以设置环境变量 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、
 `ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，它们优先于本地配置。
 
-GitHub Actions 使用四个仓库 Secrets：`ANDROID_KEYSTORE_BASE64`、
+上游发布流程的 Android 签名步骤使用四个仓库 Secrets：`ANDROID_KEYSTORE_BASE64`、
 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 密钥文件仅在 Runner 临时目录恢复，发布前会验证所有 APK 的证书与配置的密钥一致，
 Release 附件 `signing-certificate.txt` 提供证书 SHA-256 指纹供核对。
 
-正式发布仅在原仓库的 master 分支执行。无 Secrets 的 PR/本地测试可使用
+现有[发布工作流](.github/workflows/android-release.yml)仅在上游仓库的 `master` 分支执行，不会从本分叉发布 APK。无 Secrets 的 PR/本地测试可使用
 `flutter build apk --debug`，不会要求正式密钥。请勿将正式密钥提交到仓库。
