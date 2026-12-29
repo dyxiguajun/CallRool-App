@@ -680,21 +680,19 @@ class AttendanceRecordDetailPage extends StatelessWidget {
     final course = record.courseSummary;
     if (course != null) buffer.writeln('课程信息：$course');
     buffer.writeln('应到 ${record.total} 人，实到 ${record.presentCount} 人');
+    final grouped = <AttendanceStatus, List<String>>{};
+    for (final entry in record.entries) {
+      (grouped[entry.status] ??= <String>[]).add(entry.name);
+    }
     for (final status in AttendanceStatus.values) {
       if (status == AttendanceStatus.unmarked) continue;
-      final names = record.entries
-          .where((entry) => entry.status == status)
-          .map((entry) => entry.name)
-          .toList();
-      if (names.isEmpty) continue;
+      final names = grouped[status];
+      if (names == null) continue;
       buffer.writeln('${status.label}（${names.length}）：${names.join('、')}');
     }
-    if (record.unmarkedCount > 0) {
-      final names = record.entries
-          .where((entry) => entry.status == AttendanceStatus.unmarked)
-          .map((entry) => entry.name)
-          .toList();
-      buffer.writeln('未点名（${names.length}）：${names.join('、')}');
+    final unmarked = grouped[AttendanceStatus.unmarked];
+    if (unmarked != null) {
+      buffer.writeln('未点名（${unmarked.length}）：${unmarked.join('、')}');
     }
     return buffer.toString().trimRight();
   }
