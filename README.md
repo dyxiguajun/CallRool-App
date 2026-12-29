@@ -1,6 +1,27 @@
-# 快捷考勤喵
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="76" alt="快捷考勤喵 Android 图标">
+</p>
 
-一个面向班委、教师和活动组织者的轻量级 Flutter 点名工具。打开应用即可使用内置示例名单，也可以通过 TXT 文件导入自己的名单；考勤数据会保存在本机，方便在下一次启动时继续使用。
+<h1 align="center">快捷考勤喵</h1>
+
+<p align="center">用一份名单完成点名、筛选缺勤人员，再把考勤记录复制到班级群。</p>
+
+<p align="center">
+  <a href="pubspec.yaml"><img src="https://img.shields.io/badge/Flutter-115EAC?style=flat&amp;logo=flutter&amp;logoColor=white" alt="Flutter"></a>
+  <a href="lib/main.dart"><img src="https://img.shields.io/badge/Dart-026994?style=flat&amp;logo=dart&amp;logoColor=white" alt="Dart"></a>
+  <a href="android/app/build.gradle.kts"><img src="https://img.shields.io/badge/Android-157555?style=flat&amp;logo=android&amp;logoColor=white" alt="Android"></a>
+  <a href="windows/"><img src="https://img.shields.io/badge/Windows-1264A3?style=flat" alt="Windows"></a>
+</p>
+
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#导入名单格式">导入名单</a> ·
+  <a href="#wakeup-课程表同步">课表同步</a> ·
+  <a href="#开发命令">开发命令</a> ·
+  <a href="#技术栈与源码">技术栈与源码</a>
+</p>
+
+首次打开即可用内置的 10 人示例名单试点名。换成自己的班级时，导入每行一个姓名的 TXT 即可。名单和考勤数据保存在本机。
 
 ## 功能
 
@@ -103,6 +124,14 @@ flutter build windows --release
 
 - **追加**：保留现有名单，并加入新姓名；与现有名单重复的姓名会被跳过。
 - **替换现有**：清空当前名单后导入文件内容。
+
+## 技术栈与源码
+
+| 功能 | 实现 |
+| --- | --- |
+| 名单与点名 | [Flutter 主界面](lib/main.dart) 使用 [Dart 考勤状态](lib/models/attendance.dart) 统计出勤、请假和异常。 |
+| 历史记录 | [历史页](lib/widgets/attendance_history_page.dart) 按条件筛选记录并生成可复制的名单。 |
+| 本地备份 | [shared_preferences](pubspec.yaml) 保存本机数据。[备份服务](lib/services/backup_service.dart) 负责 JSON 导入与导出。 |
 
 ## 项目结构（主要文件）
 
